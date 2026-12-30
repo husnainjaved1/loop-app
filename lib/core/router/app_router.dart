@@ -18,6 +18,7 @@ import '../../features/live/presentation/live_screen.dart';
 import '../../features/live/presentation/live_viewer_screen.dart';
 import '../../features/profile/presentation/edit_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/profile/presentation/settings_screen.dart';
 import '../../features/profile/presentation/user_profile_screen.dart';
 import '../widgets/app_shell.dart';
 
@@ -112,6 +113,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'edit',
                     builder: (_, _) => const EditProfileScreen(),
+                  ),
+                  GoRoute(
+                    path: 'settings',
+                    builder: (_, _) => const SettingsScreen(),
+                  ),
+                  GoRoute(
+                    path: 'blocked',
+                    builder: (_, _) => const BlockedUsersScreen(),
                   ),
                 ],
               ),

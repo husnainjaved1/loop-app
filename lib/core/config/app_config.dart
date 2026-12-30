@@ -21,6 +21,9 @@ class AppConfig {
   /// Temporary working name. Rename before any public launch.
   static const String appName = 'Loop';
 
+  /// pubspec.yaml ki version se match rakho (settings screen).
+  static const String appVersion = '1.0.0';
+
   static const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const String supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',

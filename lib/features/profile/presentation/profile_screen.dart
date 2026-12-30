@@ -20,6 +20,11 @@ class ProfileScreen extends ConsumerWidget {
         title: Text('@${user.username ?? ''}'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Settings',
+            onPressed: () => context.push('/profile/settings'),
+          ),
+          IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Logout',
             onPressed: () => ref.read(authRepositoryProvider).signOut(),

@@ -159,7 +159,11 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Column(
                       children: [
-                        const Icon(Icons.block, size: 40, color: Colors.white38),
+                        const Icon(
+                          Icons.block,
+                          size: 40,
+                          color: Colors.white38,
+                        ),
                         const SizedBox(height: 8),
                         const Text(
                           'Tum ne is user ko block kiya hua hai.',
@@ -199,9 +203,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Expanded(
-                          child: _MessageButton(other: user),
-                        ),
+                        Expanded(child: _MessageButton(other: user)),
                       ],
                     ),
                   ),
