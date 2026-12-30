@@ -299,4 +299,5 @@ test/safety_test.dart          (report/block/settings tests, Week 6)
 - Week 4: ✅ inbox DM chat
 - Week 5: ✅ LIVE (LiveKit)
 - Week 6: ✅ report/block, share count, settings, app icon
-- Baaki (MVP ke baad): admin page, APK test share, asal naam/logo, camera recording, thumbnails
+- APK: ✅ release APK (v1.0.0, debug key se signed — test ke liye; Play Store ke liye asal keystore baad mein) ban gaya hai, asal Supabase/LiveKit keys ke saath
+- Baaki (MVP ke baad): admin page, asal naam/logo, camera recording, thumbnails
