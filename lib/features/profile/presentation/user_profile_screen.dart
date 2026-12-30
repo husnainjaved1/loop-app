@@ -6,6 +6,7 @@ import '../../auth/domain/app_user.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../chat/presentation/chat_providers.dart';
 import '../../social/presentation/follow_button.dart';
+import '../../social/presentation/safety_actions.dart';
 import '../../social/presentation/social_providers.dart';
 import '../../video/presentation/video_grid.dart';
 
@@ -30,6 +31,8 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     final me = ref.watch(authStateProvider).value;
     final isMe = me?.uid == widget.userId;
     final isFollowing = following.contains(widget.userId);
+    final blockedIds = ref.watch(blockedIdsProvider).value ?? const <String>{};
+    final isBlocked = blockedIds.contains(widget.userId);
 
     return Scaffold(
       appBar: AppBar(
@@ -38,6 +41,48 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
               ? '@${profile.value!.username}'
               : 'Profile',
         ),
+        actions: [
+          if (!isMe && profile.value != null)
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert),
+              tooltip: 'Report / block',
+              onSelected: (action) async {
+                final label = '@${profile.value!.username ?? 'loop_user'}';
+                if (action == 'report') {
+                  await showReportSheet(
+                    context,
+                    targetType: 'user',
+                    targetId: widget.userId,
+                    targetLabel: label,
+                  );
+                } else if (action == 'block') {
+                  await confirmBlockUser(
+                    context,
+                    ref,
+                    targetId: widget.userId,
+                    targetLabel: label,
+                  );
+                } else if (action == 'unblock') {
+                  await unblockUser(
+                    context,
+                    ref,
+                    targetId: widget.userId,
+                    targetLabel: label,
+                  );
+                }
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'report',
+                  child: Text('User report karo'),
+                ),
+                PopupMenuItem(
+                  value: isBlocked ? 'unblock' : 'block',
+                  child: Text(isBlocked ? 'Unblock karo' : 'Block karo'),
+                ),
+              ],
+            ),
+        ],
       ),
       body: profile.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -108,7 +153,33 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                     _Count(label: 'Likes', value: user.likesCount),
                   ],
                 ),
-                if (!isMe) ...[
+                if (!isMe && isBlocked) ...[
+                  const SizedBox(height: 20),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.block, size: 40, color: Colors.white38),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Tum ne is user ko block kiya hua hai.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.white60),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton(
+                          onPressed: () => unblockUser(
+                            context,
+                            ref,
+                            targetId: user.uid,
+                            targetLabel: '@${user.username ?? 'loop_user'}',
+                          ),
+                          child: const Text('Unblock karo'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else if (!isMe) ...[
                   const SizedBox(height: 20),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -137,10 +208,19 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                 ],
                 const SizedBox(height: 24),
                 const Divider(height: 1, color: Colors.white12),
-                VideoGrid(
-                  userId: user.uid,
-                  emptyText: 'Is user ne abhi koi video nahi dali.',
-                ),
+                if (isBlocked && !isMe)
+                  const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Text(
+                      'Blocked user ki videos nahi dikhti.',
+                      style: TextStyle(color: Colors.white54),
+                    ),
+                  )
+                else
+                  VideoGrid(
+                    userId: user.uid,
+                    emptyText: 'Is user ne abhi koi video nahi dali.',
+                  ),
                 const SizedBox(height: 24),
               ],
             ),

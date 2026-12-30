@@ -1,3 +1,12 @@
+/// Safety (report/block) failure Roman Urdu message ke saath —
+/// UI seedha ye message dikha sakta hai.
+class SafetyFailure implements Exception {
+  const SafetyFailure(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}
+
 /// Week 3 social models: comments + notifications (Supabase tables
 /// `comments` / `notifications`, profiles joined for username/photo).
 class VideoComment {

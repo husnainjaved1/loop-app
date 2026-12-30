@@ -40,6 +40,21 @@ final notificationsProvider = FutureProvider<List<AppNotification>>((
   return ref.watch(socialRepositoryProvider).fetchNotifications(me.uid);
 });
 
+/// Hafta 6: main ne kin users ko block kiya hai (feed/discover
+/// filtering, profile aur chat ke blocked state ke liye).
+final blockedIdsProvider = FutureProvider<Set<String>>((ref) async {
+  final me = ref.watch(authStateProvider).value;
+  if (me == null) return const {};
+  return ref.watch(socialRepositoryProvider).blockedIds(me.uid);
+});
+
+/// Settings ki blocked list.
+final blockedUsersProvider = FutureProvider<List<AppUser>>((ref) async {
+  final me = ref.watch(authStateProvider).value;
+  if (me == null) return const [];
+  return ref.watch(socialRepositoryProvider).blockedUsers(me.uid);
+});
+
 /// Inbox tab badge ke liye unread count.
 final unreadCountProvider = FutureProvider<int>((ref) async {
   final me = ref.watch(authStateProvider).value;

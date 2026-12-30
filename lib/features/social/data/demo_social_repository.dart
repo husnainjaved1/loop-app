@@ -44,6 +44,10 @@ class DemoSocialRepository implements SocialRepository {
   ];
 
   final Set<String> _following = {};
+  final Set<String> _blocked = {};
+
+  /// Demo reports sirf yahan jama hoti hain (test ke liye).
+  final List<Map<String, String>> _reports = [];
   int _seq = 100;
 
   final Map<String, List<VideoComment>> _comments = {
@@ -122,8 +126,9 @@ class DemoSocialRepository implements SocialRepository {
     return _users
         .where(
           (u) =>
-              (u.username ?? '').toLowerCase().contains(q) ||
-              u.displayName.toLowerCase().contains(q),
+              !_blocked.contains(u.uid) &&
+              ((u.username ?? '').toLowerCase().contains(q) ||
+                  u.displayName.toLowerCase().contains(q)),
         )
         .toList();
   }
@@ -132,7 +137,13 @@ class DemoSocialRepository implements SocialRepository {
   Future<List<VideoPost>> searchVideos(String query) async {
     final all = await _demoVideos.fetchFeed(offset: 0, limit: 30);
     final q = query.toLowerCase();
-    return all.where((p) => p.caption.toLowerCase().contains(q)).toList();
+    return all
+        .where(
+          (p) =>
+              !_blocked.contains(p.ownerId) &&
+              p.caption.toLowerCase().contains(q),
+        )
+        .toList();
   }
 
   @override
@@ -202,5 +213,50 @@ class DemoSocialRepository implements SocialRepository {
     if (i >= 0) {
       _notifications[i] = _notifications[i].copyWith(isRead: true);
     }
+  }
+
+  @override
+  Future<void> submitReport({
+    required String reporterId,
+    required String targetType,
+    required String targetId,
+    required String reason,
+  }) async {
+    if (targetType == 'user' && targetId == reporterId) {
+      throw const SafetyFailure('Apni profile report nahi kar sakte.');
+    }
+    _reports.add({
+      'reporter_id': reporterId,
+      'target_type': targetType,
+      'target_id': targetId,
+      'reason': reason,
+    });
+  }
+
+  @override
+  Future<Set<String>> blockedIds(String userId) async => {..._blocked};
+
+  @override
+  Future<List<AppUser>> blockedUsers(String userId) async =>
+      _users.where((u) => _blocked.contains(u.uid)).toList();
+
+  @override
+  Future<void> blockUser({
+    required String userId,
+    required String targetId,
+  }) async {
+    if (userId == targetId) {
+      throw const SafetyFailure('Khud ko block nahi kar sakte.');
+    }
+    _blocked.add(targetId);
+    _following.remove(targetId);
+  }
+
+  @override
+  Future<void> unblockUser({
+    required String userId,
+    required String targetId,
+  }) async {
+    _blocked.remove(targetId);
   }
 }

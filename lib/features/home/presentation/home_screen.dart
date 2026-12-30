@@ -8,6 +8,7 @@ import '../../../core/widgets/app_shell.dart';
 import '../../../core/widgets/demo_banner.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../social/presentation/comments_sheet.dart';
+import '../../social/presentation/safety_actions.dart';
 import '../../social/presentation/social_providers.dart';
 import '../../video/domain/video_post.dart';
 import '../../video/presentation/video_providers.dart';
@@ -34,6 +35,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _currentIndex = 0;
   bool _showPauseIcon = false;
   Set<String> _following = {};
+  Set<String> _blocked = {};
 
   @override
   void initState() {
@@ -70,7 +72,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _error = null;
     });
     try {
-      final posts = await ref
+      var posts = await ref
           .read(videoRepositoryProvider)
           .fetchFeed(offset: 0, currentUserId: _userId);
       // Follow state (avatar ke + button ke liye); fail ho to khaali.
@@ -83,8 +85,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               .followingIds(uid);
         } catch (_) {}
       }
+      // Blocked users ki videos feed se hide (Hafta 6).
+      var blocked = <String>{};
+      if (uid != null) {
+        try {
+          blocked = await ref.read(socialRepositoryProvider).blockedIds(uid);
+        } catch (_) {}
+      }
+      posts = posts.where((p) => !blocked.contains(p.ownerId)).toList();
       if (!mounted) return;
       _following = following;
+      _blocked = blocked;
       for (final c in _controllers.values) {
         c.dispose();
       }
@@ -110,13 +121,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (_loadingMore || !_hasMore) return;
     _loadingMore = true;
     try {
-      final more = await ref
+      final fetched = await ref
           .read(videoRepositoryProvider)
           .fetchFeed(offset: _posts.length, currentUserId: _userId);
+      final more =
+          fetched.where((p) => !_blocked.contains(p.ownerId)).toList();
       if (!mounted) return;
       setState(() {
         _posts = [..._posts, ...more];
-        _hasMore = more.length >= VideoLimits.feedPageSize;
+        _hasMore = fetched.length >= VideoLimits.feedPageSize;
       });
     } catch (_) {
       // Agli page na aaye to feed wahi ruk jati hai; user refresh kar
@@ -272,6 +285,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  /// Feed ka more menu: report video / block user (apni video par nahi).
+  Future<void> _openMoreMenu(VideoPost post) async {
+    final label = '@${post.username ?? 'loop_user'}';
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: const Text('Video report karo'),
+              onTap: () => Navigator.of(sheetContext).pop('report'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.block),
+              title: Text('$label ko block karo'),
+              onTap: () => Navigator.of(sheetContext).pop('block'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'report') {
+      await showReportSheet(
+        context,
+        targetType: 'video',
+        targetId: post.id,
+        targetLabel: '$label ki video',
+      );
+    } else if (action == 'block') {
+      final blocked = await confirmBlockUser(
+        context,
+        ref,
+        targetId: post.ownerId,
+        targetLabel: label,
+      );
+      if (blocked && mounted) {
+        setState(() {
+          _blocked = {..._blocked, post.ownerId};
+          _posts = _posts.where((p) => p.ownerId != post.ownerId).toList();
+          if (_currentIndex >= _posts.length) {
+            _currentIndex = _posts.isEmpty ? 0 : _posts.length - 1;
+          }
+        });
+        _syncControllers();
+      }
+    }
+  }
+
   Future<void> _share(VideoPost post) async {
     if (post.isDemo || post.videoUrl.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -325,6 +390,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 showFollow: _userId != null && _userId != _posts[index].ownerId,
                 onFollow: () => _toggleFollow(_posts[index]),
                 onProfile: () => context.push('/user/${_posts[index].ownerId}'),
+                onMore: _userId != null && _userId != _posts[index].ownerId
+                    ? () => _openMoreMenu(_posts[index])
+                    : null,
               ),
             ),
           SafeArea(
@@ -393,6 +461,7 @@ class _FeedPage extends StatelessWidget {
     required this.showFollow,
     required this.onFollow,
     required this.onProfile,
+    required this.onMore,
   });
 
   final VideoPost post;
@@ -406,6 +475,7 @@ class _FeedPage extends StatelessWidget {
   final bool showFollow;
   final VoidCallback onFollow;
   final VoidCallback onProfile;
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) {
@@ -553,6 +623,16 @@ class _FeedPage extends StatelessWidget {
                   label: '${post.sharesCount}',
                   onPressed: onShare,
                 ),
+                if (onMore != null) ...[
+                  const SizedBox(height: 14),
+                  IconButton(
+                    icon: const Icon(Icons.more_vert, color: Colors.white),
+                    tooltip: 'Report / block',
+                    onPressed: onMore,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
               ],
             ),
           ),

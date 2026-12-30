@@ -168,6 +168,103 @@ class SupabaseSocialRepository implements SocialRepository {
         .eq('id', notificationId);
   }
 
+  @override
+  Future<void> submitReport({
+    required String reporterId,
+    required String targetType,
+    required String targetId,
+    required String reason,
+  }) async {
+    if (targetType == 'user' && targetId == reporterId) {
+      throw const SafetyFailure('Apni profile report nahi kar sakte.');
+    }
+    try {
+      await _client.from('reports').insert({
+        'reporter_id': reporterId,
+        'target_type': targetType,
+        'target_id': targetId,
+        'reason': reason.trim(),
+      });
+    } catch (_) {
+      throw const SafetyFailure(
+        'Report nahi gayi. Internet check karke dobara try karo.',
+      );
+    }
+  }
+
+  @override
+  Future<Set<String>> blockedIds(String userId) async {
+    try {
+      final rows = await _client
+          .from('blocks')
+          .select('blocked_id')
+          .eq('blocker_id', userId);
+      return rows.map((r) => r['blocked_id'] as String).toSet();
+    } catch (_) {
+      // blocks table abhi live nahi hui to feed chalti rahe.
+      return const {};
+    }
+  }
+
+  @override
+  Future<List<AppUser>> blockedUsers(String userId) async {
+    try {
+      final rows = await _client
+          .from('blocks')
+          .select(
+            'blocked_id, profiles!blocks_blocked_id_fkey'
+            '(id, username, display_name, photo_url, bio, '
+            'followers_count, following_count, likes_count)',
+          )
+          .eq('blocker_id', userId)
+          .order('created_at', ascending: false);
+      return [
+        for (final r in rows)
+          if (r['profiles'] is Map<String, dynamic>)
+            AppUser.fromProfileRow('', r['profiles'] as Map<String, dynamic>),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<void> blockUser({
+    required String userId,
+    required String targetId,
+  }) async {
+    if (userId == targetId) {
+      throw const SafetyFailure('Khud ko block nahi kar sakte.');
+    }
+    try {
+      await _client.from('blocks').upsert({
+        'blocker_id': userId,
+        'blocked_id': targetId,
+      });
+    } catch (_) {
+      throw const SafetyFailure(
+        'Block nahi hua. Ho sakta hai block wala setup abhi live na '
+        'hua ho — thodi dair baad dobara try karo.',
+      );
+    }
+  }
+
+  @override
+  Future<void> unblockUser({
+    required String userId,
+    required String targetId,
+  }) async {
+    try {
+      await _client
+          .from('blocks')
+          .delete()
+          .eq('blocker_id', userId)
+          .eq('blocked_id', targetId);
+    } catch (_) {
+      throw const SafetyFailure('Unblock nahi hua, dobara try karo.');
+    }
+  }
+
   /// Notification best-effort hai: fail ho jaye to asal action
   /// (follow/comment/like) rollback nahi hota.
   Future<void> _notify({

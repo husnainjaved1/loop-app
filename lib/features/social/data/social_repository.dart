@@ -41,4 +41,33 @@ abstract class SocialRepository {
   Future<int> unreadNotificationCount(String userId);
 
   Future<void> markNotificationRead(String notificationId);
+
+  /// Hafta 6 safety: video/user report. [targetType] 'video' ya 'user',
+  /// [reason] chuni hui wajah + optional detail. Apni cheez report
+  /// nahi hoti (UI rokta hai, repository bhi check karta hai).
+  Future<void> submitReport({
+    required String reporterId,
+    required String targetType,
+    required String targetId,
+    required String reason,
+  });
+
+  /// Main ne kin users ko block kiya hai. Table live na ho to khaali
+  /// set wapas aata hai — app crash nahi hoti.
+  Future<Set<String>> blockedIds(String userId);
+
+  /// Blocked users ki profiles (settings ki blocked list ke liye).
+  Future<List<AppUser>> blockedUsers(String userId);
+
+  /// Block/unblock. Table live na ho to [SafetyFailure] Roman Urdu
+  /// message ke saath aata hai.
+  Future<void> blockUser({
+    required String userId,
+    required String targetId,
+  });
+
+  Future<void> unblockUser({
+    required String userId,
+    required String targetId,
+  });
 }
