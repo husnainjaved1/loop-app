@@ -82,6 +82,11 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Blocked users/videos search results se hide (Hafta 6).
+    final blocked = ref.watch(blockedIdsProvider).value ?? const <String>{};
+    final users = _users.where((u) => !blocked.contains(u.uid)).toList();
+    final videos =
+        _videos.where((v) => !blocked.contains(v.ownerId)).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Discover')),
       body: Column(
@@ -130,7 +135,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                       ),
                     ),
                   )
-                : _users.isEmpty && _videos.isEmpty
+                : users.isEmpty && videos.isEmpty
                 ? const Center(
                     child: Text(
                       'Kuch nahi mila. Doosra lafz try karo.',
@@ -139,13 +144,13 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   )
                 : ListView(
                     children: [
-                      if (_users.isNotEmpty) ...[
+                      if (users.isNotEmpty) ...[
                         const _SectionTitle('Users'),
-                        for (final user in _users) _UserTile(user: user),
+                        for (final user in users) _UserTile(user: user),
                       ],
-                      if (_videos.isNotEmpty) ...[
+                      if (videos.isNotEmpty) ...[
                         const _SectionTitle('Videos'),
-                        VideoGridPosts(posts: _videos),
+                        VideoGridPosts(posts: videos),
                       ],
                       const SizedBox(height: 24),
                     ],
@@ -211,6 +216,7 @@ class _Trending extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(authStateProvider).value;
+    final blocked = ref.watch(blockedIdsProvider).value ?? const <String>{};
     final trending = ref.watch(_trendingProvider(me?.uid));
     return trending.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -233,7 +239,7 @@ class _Trending extends ConsumerWidget {
         children: [
           const _SectionTitle('Trending'),
           VideoGridPosts(
-            posts: posts,
+            posts: posts.where((v) => !blocked.contains(v.ownerId)).toList(),
             emptyText: 'Abhi koi video nahi hai. Pehli video tum upload karo!',
           ),
           const SizedBox(height: 24),

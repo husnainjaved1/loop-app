@@ -6,7 +6,7 @@
 --
 -- Data model mirrors the original Firestore plan (firestore.rules):
 --   profiles, videos, comments, likes, follows, chats + chat_members,
---   messages, notifications, live_rooms, live_chat_messages, reports.
+--   messages, notifications, live_rooms, live_chat_messages, reports, blocks.
 --
 -- Principles:
 -- - Public read where it makes sense (profiles, active videos, comments,
@@ -168,6 +168,18 @@ create table if not exists public.reports (
                 check (status in ('open', 'reviewed', 'dismissed')),
   created_at  timestamptz not null default now()
 );
+
+-- Hafta 6 safety: user blocks. Ek user doosray ko ek hi dafa block
+-- kar sakta hai (primary key pair); khud ko block nahi.
+create table if not exists public.blocks (
+  blocker_id uuid not null references public.profiles (id) on delete cascade,
+  blocked_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker_id, blocked_id),
+  check (blocker_id <> blocked_id)
+);
+create index if not exists blocks_blocked_idx
+  on public.blocks (blocked_id);
 
 -- ----------------------------------------------------------------------------
 -- Helper functions (security definer so RLS checks do not recurse)
@@ -390,6 +402,7 @@ alter table public.notifications      enable row level security;
 alter table public.live_rooms         enable row level security;
 alter table public.live_chat_messages enable row level security;
 alter table public.reports            enable row level security;
+alter table public.blocks             enable row level security;
 
 -- profiles: public read; create/edit only your own row; no delete.
 drop policy if exists profiles_select on public.profiles;
@@ -549,6 +562,18 @@ drop policy if exists reports_insert on public.reports;
 create policy reports_insert on public.reports
   for insert to authenticated with check (reporter_id = auth.uid());
 
+-- blocks: sirf apni block list dekho/banao/hatao. Doosra user ye
+-- nahi dekh sakta ke usay kis ne block kiya hai.
+drop policy if exists blocks_select on public.blocks;
+create policy blocks_select on public.blocks
+  for select to authenticated using (blocker_id = auth.uid());
+drop policy if exists blocks_insert on public.blocks;
+create policy blocks_insert on public.blocks
+  for insert to authenticated with check (blocker_id = auth.uid());
+drop policy if exists blocks_delete on public.blocks;
+create policy blocks_delete on public.blocks
+  for delete to authenticated using (blocker_id = auth.uid());
+
 -- Done. Next: copy Project URL + anon public key from
 -- Project Settings -> API and run the app with --dart-define (README.md).
 
@@ -561,7 +586,8 @@ grant select on public.profiles, public.videos, public.comments, public.likes,
 grant select, insert, update, delete on public.profiles, public.videos,
   public.comments, public.likes, public.follows, public.chats,
   public.chat_members, public.messages, public.notifications,
-  public.live_rooms, public.live_chat_messages, public.reports
+  public.live_rooms, public.live_chat_messages, public.reports,
+  public.blocks
   to authenticated;
 
 -- ----------------------------------------------------------------------------

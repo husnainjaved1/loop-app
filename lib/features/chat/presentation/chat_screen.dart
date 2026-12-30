@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../auth/presentation/auth_providers.dart';
+import '../../social/presentation/social_providers.dart';
 import '../domain/chat_models.dart';
 import 'chat_providers.dart';
 
@@ -118,6 +119,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _send() async {
+    final otherId = _summary?.otherUser.uid;
+    final blocked = ref.read(blockedIdsProvider).value ?? const <String>{};
+    if (otherId != null && blocked.contains(otherId)) return;
     final text = _input.text.trim();
     final me = ref.read(authStateProvider).value;
     if (text.isEmpty || me == null || _sending) return;
@@ -161,6 +165,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Widget build(BuildContext context) {
     final me = ref.watch(authStateProvider).value;
     final other = _summary?.otherUser;
+    final blockedIds =
+        ref.watch(blockedIdsProvider).value ?? const <String>{};
+    final isBlocked = other != null && blockedIds.contains(other.uid);
     // Apne aakhri message ke neeche Seen tick.
     String? lastOwnId;
     for (final m in _messages.reversed) {
@@ -221,6 +228,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       body: Column(
         children: [
           Expanded(child: _body(me?.uid, lastOwnId)),
+          if (isBlocked)
+            Container(
+              width: double.infinity,
+              color: const Color(0xFF2A1A1A),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: const Row(
+                children: [
+                  Icon(Icons.block, size: 18, color: Colors.redAccent),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Tum ne is user ko block kiya hua hai, '
+                      'message nahi bhej sakte.',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           SafeArea(
             top: false,
             child: Padding(
@@ -230,6 +256,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   Expanded(
                     child: TextField(
                       controller: _input,
+                      enabled: !isBlocked,
                       maxLength: 2000,
                       maxLines: 4,
                       minLines: 1,
@@ -253,7 +280,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                   const SizedBox(width: 8),
                   IconButton.filled(
-                    onPressed: _sending ? null : _send,
+                    onPressed: _sending || isBlocked ? null : _send,
                     icon: const Icon(Icons.send),
                   ),
                 ],
