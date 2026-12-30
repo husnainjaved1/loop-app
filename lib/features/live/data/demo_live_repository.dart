@@ -103,9 +103,7 @@ class DemoLiveRepository implements LiveRepository {
     final i = _rooms.indexWhere((room) => room.id == roomId);
     if (i >= 0) {
       final room = _rooms[i];
-      _rooms[i] = room.copyWith(
-        viewerCount: max(0, room.viewerCount + delta),
-      );
+      _rooms[i] = room.copyWith(viewerCount: max(0, room.viewerCount + delta));
     }
   }
 

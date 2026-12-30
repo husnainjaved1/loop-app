@@ -39,12 +39,11 @@ class _LiveViewerScreenState extends ConsumerState<LiveViewerScreen> {
       _connect();
     }
     // Viewer count best effort (+1 join par, -1 exit par).
-    ref
-        .read(liveRepositoryProvider)
-        .adjustViewerCount(widget.room.id, 1)
-        .then((_) {
-          if (mounted) setState(() => _viewerCount++);
-        });
+    ref.read(liveRepositoryProvider).adjustViewerCount(widget.room.id, 1).then((
+      _,
+    ) {
+      if (mounted) setState(() => _viewerCount++);
+    });
   }
 
   Future<void> _connect() async {

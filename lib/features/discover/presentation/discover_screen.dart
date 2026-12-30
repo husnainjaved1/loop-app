@@ -85,8 +85,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     // Blocked users/videos search results se hide (Hafta 6).
     final blocked = ref.watch(blockedIdsProvider).value ?? const <String>{};
     final users = _users.where((u) => !blocked.contains(u.uid)).toList();
-    final videos =
-        _videos.where((v) => !blocked.contains(v.ownerId)).toList();
+    final videos = _videos.where((v) => !blocked.contains(v.ownerId)).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Discover')),
       body: Column(

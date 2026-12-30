@@ -120,7 +120,8 @@ class _LiveHostScreenState extends ConsumerState<LiveHostScreen> {
         if (!mounted) return;
         setState(() => _elapsed += const Duration(seconds: 1));
         if (!_warned &&
-            _elapsed >= AppConfig.maxLiveDuration - const Duration(minutes: 5)) {
+            _elapsed >=
+                AppConfig.maxLiveDuration - const Duration(minutes: 5)) {
           _warned = true;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -349,8 +350,7 @@ class _LiveHostScreenState extends ConsumerState<LiveHostScreen> {
                           children: [
                             FloatingHearts(key: _heartsKey),
                             IconButton.filled(
-                              onPressed: () =>
-                                  _heartsKey.currentState?.spawn(),
+                              onPressed: () => _heartsKey.currentState?.spawn(),
                               icon: const Icon(Icons.favorite),
                               tooltip: 'Heart',
                               style: IconButton.styleFrom(
@@ -389,7 +389,9 @@ class _LiveHostScreenState extends ConsumerState<LiveHostScreen> {
                                   )
                                 : const Icon(Icons.live_tv),
                             label: Text(
-                              _starting ? 'LIVE shuru ho rahi hai...' : 'LIVE shuru karo',
+                              _starting
+                                  ? 'LIVE shuru ho rahi hai...'
+                                  : 'LIVE shuru karo',
                             ),
                             style: FilledButton.styleFrom(
                               backgroundColor: Colors.red,

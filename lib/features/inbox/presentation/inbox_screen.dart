@@ -55,7 +55,9 @@ class InboxScreen extends ConsumerWidget {
           children: [
             DemoBanner(),
             Expanded(
-              child: TabBarView(children: [_MessagesTab(), _NotificationsTab()]),
+              child: TabBarView(
+                children: [_MessagesTab(), _NotificationsTab()],
+              ),
             ),
           ],
         ),

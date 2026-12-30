@@ -9,10 +9,7 @@ abstract class ChatRepository {
 
   /// Doosray user ke saath maujooda chat dhoondo, na ho to banao.
   /// Duplicate chat na bane is liye pehle dono members wali chat check hoti hai.
-  Future<ChatSummary> openChat({
-    required AppUser me,
-    required AppUser other,
-  });
+  Future<ChatSummary> openChat({required AppUser me, required AppUser other});
 
   /// Chat ke aakhri [limit] messages, purane se naye ki tartib mein.
   Future<List<ChatMessage>> fetchMessages(String chatId, {int limit = 100});

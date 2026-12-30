@@ -74,9 +74,7 @@ class SupabaseChatRepository implements ChatRepository {
             id: row['id'] as String,
             otherUser: otherByChat[row['id']]!,
             lastMessage: row['last_message'] as String?,
-            updatedAt: DateTime.tryParse(
-              (row['updated_at'] as String?) ?? '',
-            ),
+            updatedAt: DateTime.tryParse((row['updated_at'] as String?) ?? ''),
             unreadCount: unreadByChat[row['id']] ?? 0,
           ),
     ];
@@ -111,9 +109,7 @@ class SupabaseChatRepository implements ChatRepository {
           id: chatId,
           otherUser: other,
           lastMessage: chat?['last_message'] as String?,
-          updatedAt: DateTime.tryParse(
-            (chat?['updated_at'] as String?) ?? '',
-          ),
+          updatedAt: DateTime.tryParse((chat?['updated_at'] as String?) ?? ''),
         );
       }
     }
@@ -210,8 +206,7 @@ class SupabaseChatRepository implements ChatRepository {
                 value: chatId,
               ),
               callback: (payload) {
-                if (!controller.isClosed &&
-                    payload.newRecord.isNotEmpty) {
+                if (!controller.isClosed && payload.newRecord.isNotEmpty) {
                   controller.add(ChatMessage.fromRow(payload.newRecord));
                 }
               },
@@ -228,8 +223,7 @@ class SupabaseChatRepository implements ChatRepository {
               callback: (payload) {
                 // Seen tick ke liye update bhi bhejo (replica identity
                 // full hai, is liye poora row milta hai).
-                if (!controller.isClosed &&
-                    payload.newRecord['body'] != null) {
+                if (!controller.isClosed && payload.newRecord['body'] != null) {
                   controller.add(ChatMessage.fromRow(payload.newRecord));
                 }
               },

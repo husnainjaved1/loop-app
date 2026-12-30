@@ -61,13 +61,7 @@ abstract class SocialRepository {
 
   /// Block/unblock. Table live na ho to [SafetyFailure] Roman Urdu
   /// message ke saath aata hai.
-  Future<void> blockUser({
-    required String userId,
-    required String targetId,
-  });
+  Future<void> blockUser({required String userId, required String targetId});
 
-  Future<void> unblockUser({
-    required String userId,
-    required String targetId,
-  });
+  Future<void> unblockUser({required String userId, required String targetId});
 }

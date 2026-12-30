@@ -53,12 +53,15 @@ class ChatSummary {
   final DateTime? updatedAt;
   final int unreadCount;
 
-  ChatSummary copyWith({String? lastMessage, DateTime? updatedAt, int? unreadCount}) =>
-      ChatSummary(
-        id: id,
-        otherUser: otherUser,
-        lastMessage: lastMessage ?? this.lastMessage,
-        updatedAt: updatedAt ?? this.updatedAt,
-        unreadCount: unreadCount ?? this.unreadCount,
-      );
+  ChatSummary copyWith({
+    String? lastMessage,
+    DateTime? updatedAt,
+    int? unreadCount,
+  }) => ChatSummary(
+    id: id,
+    otherUser: otherUser,
+    lastMessage: lastMessage ?? this.lastMessage,
+    updatedAt: updatedAt ?? this.updatedAt,
+    unreadCount: unreadCount ?? this.unreadCount,
+  );
 }

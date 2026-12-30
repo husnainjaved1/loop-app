@@ -86,16 +86,13 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
     } on SafetyFailure catch (e) {
       if (!mounted) return;
       setState(() => _sending = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _sending = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Report nahi gayi, dobara try karo.'),
-        ),
+        const SnackBar(content: Text('Report nahi gayi, dobara try karo.')),
       );
     }
   }
@@ -110,66 +107,71 @@ class _ReportSheetState extends ConsumerState<_ReportSheet> {
           20,
           20 + MediaQuery.of(context).viewInsets.bottom,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Report karo — ${widget.targetLabel}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Wajah chuno. Report sirf hamari team ko jati hai, '
-              'doosray user ko pata nahi chalta.',
-              style: TextStyle(color: Colors.white60),
-            ),
-            const SizedBox(height: 12),
-            RadioGroup<String>(
-              groupValue: _reason,
-              onChanged: (v) => setState(() => _reason = v ?? _reason),
-              child: Column(
-                children: [
-                  for (final reason in reportReasons)
-                    RadioListTile<String>(
-                      value: reason,
-                      title: Text(reason),
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _detail,
-              maxLength: 500,
-              maxLines: 3,
-              decoration: InputDecoration(
-                hintText: 'Mazeed tafseel (optional)',
-                filled: true,
-                fillColor: const Color(0xFF232329),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Report karo — ${widget.targetLabel}',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: _sending ? null : _submit,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
+              const SizedBox(height: 4),
+              const Text(
+                'Wajah chuno. Report sirf hamari team ko jati hai, '
+                'doosray user ko pata nahi chalta.',
+                style: TextStyle(color: Colors.white60),
               ),
-              child: _sending
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Report bhejo'),
-            ),
-          ],
+              const SizedBox(height: 12),
+              RadioGroup<String>(
+                groupValue: _reason,
+                onChanged: (v) => setState(() => _reason = v ?? _reason),
+                child: Column(
+                  children: [
+                    for (final reason in reportReasons)
+                      RadioListTile<String>(
+                        value: reason,
+                        title: Text(reason),
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _detail,
+                maxLength: 500,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'Mazeed tafseel (optional)',
+                  filled: true,
+                  fillColor: const Color(0xFF232329),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _sending ? null : _submit,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: _sending
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Report bhejo'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -216,16 +218,14 @@ Future<bool> confirmBlockUser(
     ref.invalidate(blockedUsersProvider);
     ref.invalidate(followingIdsProvider);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$targetLabel block ho gaya.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$targetLabel block ho gaya.')));
     }
     return true;
   } on SafetyFailure catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
     return false;
   } catch (_) {
@@ -254,16 +254,15 @@ Future<bool> unblockUser(
     ref.invalidate(blockedIdsProvider);
     ref.invalidate(blockedUsersProvider);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$targetLabel unblock ho gaya.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$targetLabel unblock ho gaya.')));
     }
     return true;
   } on SafetyFailure catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
     return false;
   } catch (_) {

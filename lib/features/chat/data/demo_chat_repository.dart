@@ -94,9 +94,8 @@ class DemoChatRepository implements ChatRepository {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     final chats = _others.keys.map((id) => _summary(id, userId)).toList()
       ..sort(
-        (a, b) => (b.updatedAt ?? DateTime(0)).compareTo(
-          a.updatedAt ?? DateTime(0),
-        ),
+        (a, b) =>
+            (b.updatedAt ?? DateTime(0)).compareTo(a.updatedAt ?? DateTime(0)),
       );
     return chats;
   }

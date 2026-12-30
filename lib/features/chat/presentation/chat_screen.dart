@@ -130,11 +130,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     try {
       final message = await ref
           .read(chatRepositoryProvider)
-          .sendMessage(
-            chatId: widget.chatId,
-            senderId: me.uid,
-            body: text,
-          );
+          .sendMessage(chatId: widget.chatId, senderId: me.uid, body: text);
       if (!mounted) return;
       // Realtime se pehle aa gaya ho to duplicate na bane.
       if (!_messages.any((m) => m.id == message.id)) {
@@ -165,8 +161,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Widget build(BuildContext context) {
     final me = ref.watch(authStateProvider).value;
     final other = _summary?.otherUser;
-    final blockedIds =
-        ref.watch(blockedIdsProvider).value ?? const <String>{};
+    final blockedIds = ref.watch(blockedIdsProvider).value ?? const <String>{};
     final isBlocked = other != null && blockedIds.contains(other.uid);
     // Apne aakhri message ke neeche Seen tick.
     String? lastOwnId;
