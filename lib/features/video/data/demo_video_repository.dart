@@ -84,6 +84,14 @@ class DemoVideoRepository implements VideoRepository {
   }
 
   @override
+  Future<void> incrementShareCount(String videoId) async {
+    final i = _posts.indexWhere((p) => p.id == videoId);
+    if (i >= 0) {
+      _posts[i] = _posts[i].copyWith(sharesCount: _posts[i].sharesCount + 1);
+    }
+  }
+
+  @override
   Future<int> todayUploadCount(String userId) async => 0;
 
   @override

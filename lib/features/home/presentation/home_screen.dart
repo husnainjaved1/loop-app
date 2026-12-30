@@ -124,8 +124,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final fetched = await ref
           .read(videoRepositoryProvider)
           .fetchFeed(offset: _posts.length, currentUserId: _userId);
-      final more =
-          fetched.where((p) => !_blocked.contains(p.ownerId)).toList();
+      final more = fetched.where((p) => !_blocked.contains(p.ownerId)).toList();
       if (!mounted) return;
       setState(() {
         _posts = [..._posts, ...more];
@@ -339,15 +338,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _share(VideoPost post) async {
     if (post.isDemo || post.videoUrl.isEmpty) {
+      // Demo mein link nahi banta, lekin share count local badh jata hai.
+      _bumpShareCount(post);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Demo mode mein share link nahi banta.')),
       );
       return;
     }
     await Clipboard.setData(ClipboardData(text: post.videoUrl));
+    _bumpShareCount(post);
     if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Link copy ho gaya')));
+  }
+
+  /// Share count UI mein foran +1, backend RPC best-effort
+  /// (fail ho to link copy phir bhi ho chuka hota hai).
+  void _bumpShareCount(VideoPost post) {
+    final i = _posts.indexWhere((p) => p.id == post.id);
+    if (i >= 0 && mounted) {
+      setState(() {
+        _posts[i] = _posts[i].copyWith(sharesCount: _posts[i].sharesCount + 1);
+      });
+    }
+    ref
+        .read(videoRepositoryProvider)
+        .incrementShareCount(post.id)
+        .catchError((_) {});
   }
 
   @override

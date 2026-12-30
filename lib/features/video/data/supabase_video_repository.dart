@@ -110,6 +110,11 @@ class SupabaseVideoRepository implements VideoRepository {
   }
 
   @override
+  Future<void> incrementShareCount(String videoId) async {
+    await _client.rpc('increment_share_count', params: {'p_video': videoId});
+  }
+
+  @override
   Future<int> todayUploadCount(String userId) async {
     final now = DateTime.now();
     final startOfDayUtc = DateTime(

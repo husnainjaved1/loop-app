@@ -38,7 +38,12 @@ class VideoPost {
   /// True for demo-mode cards (no real video file behind them).
   final bool isDemo;
 
-  VideoPost copyWith({int? likesCount, int? commentsCount, bool? likedByMe}) {
+  VideoPost copyWith({
+    int? likesCount,
+    int? commentsCount,
+    int? sharesCount,
+    bool? likedByMe,
+  }) {
     return VideoPost(
       id: id,
       ownerId: ownerId,
@@ -51,7 +56,7 @@ class VideoPost {
       durationSec: durationSec,
       likesCount: likesCount ?? this.likesCount,
       commentsCount: commentsCount ?? this.commentsCount,
-      sharesCount: sharesCount,
+      sharesCount: sharesCount ?? this.sharesCount,
       createdAt: createdAt,
       likedByMe: likedByMe ?? this.likedByMe,
       isDemo: isDemo,

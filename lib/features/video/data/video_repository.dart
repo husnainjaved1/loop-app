@@ -30,6 +30,10 @@ abstract class VideoRepository {
     String? ownerId,
   });
 
+  /// Share count +1 (Hafta 6 RPC). Fail ho to caller ignore karta
+  /// hai — link copy phir bhi ho jata hai.
+  Future<void> incrementShareCount(String videoId);
+
   /// Aaj (local date) user ne kitni videos upload ki hain — roz ki
   /// limit check ke liye.
   Future<int> todayUploadCount(String userId);

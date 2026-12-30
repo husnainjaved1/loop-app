@@ -246,6 +246,16 @@ $$;
 create or replace function public.protect_video_counters()
 returns trigger language plpgsql as $$
 begin
+  -- increment_share_count RPC ek khaas flag set karta hai; sirf tab
+  -- shares_count badal sakta hai, baaki counters phir bhi protected.
+  if pg_trigger_depth() = 1
+     and coalesce(current_setting('loop.allow_share_count', true), '') = '1'
+     and tg_op = 'UPDATE' then
+    new.likes_count = old.likes_count;
+    new.comments_count = old.comments_count;
+    new.views_count = old.views_count;
+    return new;
+  end if;
   if pg_trigger_depth() = 1 then
     if tg_op = 'INSERT' then
       new.likes_count = 0;
@@ -708,4 +718,29 @@ $$;
 
 revoke all on function public.adjust_viewer_count(uuid, integer) from public;
 grant execute on function public.adjust_viewer_count(uuid, integer)
+  to authenticated;
+
+
+-- ----------------------------------------------------------------------------
+-- Share count (Hafta 6): videos update RLS sirf owner ko deti hai aur
+-- counter-protect trigger direct edit revert karta hai, is liye share
+-- count is chhotay security-definer RPC se badhta hai. Flag sirf isi
+-- transaction ke liye set hota hai (set_config local = true).
+-- ----------------------------------------------------------------------------
+create or replace function public.increment_share_count(p_video uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform set_config('loop.allow_share_count', '1', true);
+  update public.videos
+  set shares_count = shares_count + 1
+  where id = p_video and status = 'active';
+end;
+$$;
+
+revoke all on function public.increment_share_count(uuid) from public;
+grant execute on function public.increment_share_count(uuid)
   to authenticated;
