@@ -1,4 +1,4 @@
-# Loop — Free Short-Video + LIVE App (Week 5 MVP)
+# Loop — Free Short-Video + LIVE App (Week 6 MVP)
 
 Temporary working name: **Loop** (rename before any public launch).
 Rule: **sirf free setup** — koi paid service nahi. Plan:
@@ -10,6 +10,34 @@ appeal bheji ja rahi hai). Videos abhi **Supabase Storage** bucket
 `loop-videos` par hain (Cloudflare R2 card mangta hai, is liye R2 baad
 mein — storage layer repository mein hai, shift asaan hoga). LIVE
 LiveKit par (Week 5).
+
+## Week 6 mein kya bana hai (30 December 2026)
+- **Report:** feed ke more (⋮) menu se video report, user profile ke
+  menu se user report — wajah chuno (spam / ghalat content /
+  harassment / doosri) + optional tafseel; `reports` table mein
+  insert (insert-only RLS, owner dashboard mein dekhta hai). Apni
+  video/profile report nahi hoti
+- **Block/unblock:** feed menu aur profile se block (confirm dialog
+  ke saath). Blocked user ki videos feed/discover/trending se hide,
+  profile par "block kiya hua hai" state + Unblock button, chat mein
+  message band + notice. Settings mein blocked users ki list,
+  wahan se unblock
+- **Share count:** share par link copy ke saath count bhi badhta hai
+  (`increment_share_count` RPC, best-effort — RPC fail ho to link
+  phir bhi copy ho jata hai)
+- **Settings screen** (profile ke gear icon se): edit profile,
+  blocked users, app version, demo/asal mode indicator, logout
+- **App icon:** gradient (violet→pink) "L" icon — Android mipmap,
+  web favicon aur web icons sab replace
+- **Demo mode:** report/block local chalte hain, blocked demo user
+  feed se hide ho jata hai
+- `schema.sql` mein Week 6 SQL hai: `blocks` table + RLS + grants,
+  `increment_share_count` RPC aur counter-protect trigger update.
+  **Ye SQL live project par chalana zaroori hai** warna block/share
+  count asal backend par kaam nahi karega (app crash nahi hogi,
+  Roman Urdu error aayega)
+- Tests: `test/safety_test.dart` (report, block→feed hide,
+  settings se unblock, profile report) — kul 8/8 pass
 
 ## Week 5 mein kya bana hai (30 December 2026)
 - **LIVE streaming (LiveKit):** Home par LIVE button se live rooms ki
@@ -254,7 +282,7 @@ lib/
     video/     data (demo + Supabase repositories), domain, presentation
     home/      For You feed (Week 2)
     create/    gallery upload + preview + progress (Week 2)
-    social/    follow/search/comments/notifications (Week 3)
+    social/    follow/search/comments/notifications (Week 3), report/block (Week 6)
     discover/  search + trending (Week 3)
     inbox/     notifications (Week 3), DM placeholder (Week 4)
     live/      LIVE list/host/viewer/chat/hearts (Week 5)
@@ -262,6 +290,7 @@ supabase/schema.sql            (tables + RLS — SQL Editor mein chalana hai)
 supabase/functions/livekit-token/  (Edge Function: LiveKit token)
 firestore.rules                (purana Firebase model, sirf reference)
 test/widget_test.dart          (5-tab shell + login redirect test)
+test/safety_test.dart          (report/block/settings tests, Week 6)
 ```
 
 ## Agle haftay (plan ke hisaab se)
@@ -269,4 +298,5 @@ test/widget_test.dart          (5-tab shell + login redirect test)
 - Week 3: ✅ follow, search/discover, comments, notifications, share
 - Week 4: ✅ inbox DM chat
 - Week 5: ✅ LIVE (LiveKit)
-- Week 6: report/block, admin page, APK test share
+- Week 6: ✅ report/block, share count, settings, app icon
+- Baaki (MVP ke baad): admin page, APK test share, asal naam/logo, camera recording, thumbnails
