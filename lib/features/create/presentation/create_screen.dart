@@ -10,11 +10,12 @@ import '../../auth/presentation/auth_providers.dart';
 import '../../video/domain/video_post.dart';
 import '../../video/presentation/picked_video_controller.dart';
 import '../../video/presentation/video_providers.dart';
+import 'record_screen.dart';
 
-/// Create (+) — Week 2: gallery se video pick, preview, caption,
-/// Supabase Storage `loop-videos/{user_id}/...` par upload progress ke
-/// saath, phir `videos` table mein row. Limits: 60 sec, 50MB, roz 5
-/// uploads (free-tier quota protection). Camera record baad mein.
+/// Create (+) — gallery se video pick ya camera se record, preview,
+/// caption, Supabase Storage `loop-videos/{user_id}/...` par upload
+/// progress ke saath, phir `videos` table mein row. Limits: 60 sec,
+/// 50MB, roz 5 uploads (free-tier quota protection).
 class CreateScreen extends ConsumerStatefulWidget {
   const CreateScreen({super.key});
 
@@ -51,40 +52,68 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
         maxDuration: const Duration(seconds: VideoLimits.maxDurationSec),
       );
       if (file == null) return;
-      final size = await file.length();
-      final controller = pickedVideoController(file);
-      await controller.initialize();
-      await controller.setLooping(true);
-      await controller.play();
-      if (!mounted) {
-        controller.dispose();
-        return;
-      }
-      final duration = controller.value.duration.inSeconds;
-      await _preview?.dispose();
-      setState(() {
-        _picked = file;
-        _preview = controller;
-        _sizeBytes = size;
-        _durationSec = duration;
-        if (duration > VideoLimits.maxDurationSec) {
-          _error =
-              'Video $duration second ki hai — zyada se zyada '
-              '${VideoLimits.maxDurationSec} second ki video upload ho '
-              'sakti hai. Short video chuno.';
-        } else if (size > VideoLimits.maxSizeBytes) {
-          _error =
-              'Video ${(size / (1024 * 1024)).toStringAsFixed(1)}MB ki '
-              'hai — zyada se zyada 50MB upload ho sakti hai. Chhoti '
-              'video chuno ya compress karo.';
-        }
-      });
+      await _setPicked(file);
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = 'Video khul nahi saki. Doosri video try karo.');
     } finally {
       if (mounted) setState(() => _picking = false);
     }
+  }
+
+  /// Camera se record karo — RecordScreen XFile wapas deti hai,
+  /// phir wahi preview + upload flow jo gallery ka hai.
+  Future<void> _recordVideo() async {
+    final file = await Navigator.push<XFile>(
+      context,
+      MaterialPageRoute(builder: (_) => const RecordScreen()),
+    );
+    if (file == null || !mounted) return;
+    setState(() {
+      _picking = true;
+      _error = null;
+    });
+    try {
+      await _setPicked(file);
+    } catch (e) {
+      if (!mounted) return;
+      setState(
+        () => _error = 'Record ki hui video khul nahi saki. Dobara try karo.',
+      );
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  Future<void> _setPicked(XFile file) async {
+    final size = await file.length();
+    final controller = pickedVideoController(file);
+    await controller.initialize();
+    await controller.setLooping(true);
+    await controller.play();
+    if (!mounted) {
+      controller.dispose();
+      return;
+    }
+    final duration = controller.value.duration.inSeconds;
+    await _preview?.dispose();
+    setState(() {
+      _picked = file;
+      _preview = controller;
+      _sizeBytes = size;
+      _durationSec = duration;
+      if (duration > VideoLimits.maxDurationSec) {
+        _error =
+            'Video $duration second ki hai — zyada se zyada '
+            '${VideoLimits.maxDurationSec} second ki video upload ho '
+            'sakti hai. Short video chuno.';
+      } else if (size > VideoLimits.maxSizeBytes) {
+        _error =
+            'Video ${(size / (1024 * 1024)).toStringAsFixed(1)}MB ki '
+            'hai — zyada se zyada 50MB upload ho sakti hai. Chhoti '
+            'video chuno ya compress karo.';
+      }
+    });
   }
 
   bool get _canUpload =>
@@ -211,8 +240,7 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                                   ),
                                   SizedBox(height: 12),
                                   Text(
-                                    'Gallery se video chuno\n'
-                                    '(max 60 second, 50MB)',
+                                    'Gallery se chuno ya camera se\nrecord karo (max 60 second, 50MB)',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(color: Colors.white60),
                                   ),
@@ -222,22 +250,44 @@ class _CreateScreenState extends ConsumerState<CreateScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  OutlinedButton.icon(
-                    onPressed: _picking || _uploading ? null : _pickVideo,
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: Text(
-                      _picked == null
-                          ? 'Gallery se video chuno'
-                          : 'Doosri video chuno',
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
-                      foregroundColor: Colors.white,
-                      side: const BorderSide(color: Colors.white24),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _picking || _uploading ? null : _pickVideo,
+                          icon: const Icon(Icons.photo_library_outlined),
+                          label: Text(
+                            _picked == null
+                                ? 'Gallery se chuno'
+                                : 'Doosri video',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(50),
+                            foregroundColor: Colors.white,
+                            side: const BorderSide(color: Colors.white24),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _picking || _uploading
+                              ? null
+                              : _recordVideo,
+                          icon: const Icon(Icons.videocam_outlined),
+                          label: const Text('Record karo'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(50),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   if (_picked != null) ...[
                     const SizedBox(height: 8),
