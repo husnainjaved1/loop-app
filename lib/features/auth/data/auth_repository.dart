@@ -1,3 +1,5 @@
+import 'package:image_picker/image_picker.dart';
+
 import '../domain/app_user.dart';
 
 /// Auth + own-profile operations. Two implementations:
@@ -37,6 +39,9 @@ abstract class AuthRepository {
     String? bio,
     String? photoUrl,
   });
+
+  /// Profile photo upload karke photo_url set karo, naya URL wapas do.
+  Future<String> uploadAvatar(XFile file);
 
   /// Hamesha ke liye account + saara data delete karo, phir sign out.
   Future<void> deleteAccount();

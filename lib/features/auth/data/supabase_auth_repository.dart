@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/app_user.dart';
@@ -198,6 +199,43 @@ class SupabaseAuthRepository implements AuthRepository {
       'photo_url': ?photoUrl,
     });
     await _refresh();
+  }
+
+  @override
+  Future<String> uploadAvatar(XFile file) async {
+    final user = _auth.currentUser;
+    if (user == null) throw const AuthFailure('Pehle login karo.');
+    final name = file.name.toLowerCase();
+    final ext = name.endsWith('.png')
+        ? 'png'
+        : name.endsWith('.webp')
+        ? 'webp'
+        : 'jpg';
+    final contentType = switch (ext) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      _ => 'image/jpeg',
+    };
+    final bytes = await file.readAsBytes();
+    if (bytes.length > 5 * 1024 * 1024) {
+      throw const AuthFailure('Photo 5MB se bari hai, chhoti photo chuno.');
+    }
+    final path =
+        '${user.id}/avatar-${DateTime.now().millisecondsSinceEpoch}.$ext';
+    try {
+      await _client.storage
+          .from('loop-videos')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(contentType: contentType),
+          );
+    } on StorageException catch (e) {
+      throw AuthFailure('Photo upload fail ho gaya: ${e.message}');
+    }
+    final url = _client.storage.from('loop-videos').getPublicUrl(path);
+    await updateProfile(photoUrl: url);
+    return url;
   }
 
   @override

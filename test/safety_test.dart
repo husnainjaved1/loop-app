@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loop_app/features/auth/data/auth_repository.dart';
 import 'package:loop_app/features/auth/domain/app_user.dart';
 import 'package:loop_app/features/auth/presentation/auth_providers.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:loop_app/main.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,6 +38,8 @@ class _FakeAuthRepository implements AuthRepository {
     String? bio,
     String? photoUrl,
   }) async {}
+  @override
+  Future<String> uploadAvatar(XFile file) async => '';
   @override
   Future<void> deleteAccount() async {}
   @override

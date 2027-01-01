@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:image_picker/image_picker.dart';
+
 import '../domain/app_user.dart';
 import 'auth_repository.dart';
 
@@ -110,6 +112,14 @@ class DemoAuthRepository implements AuthRepository {
       photoUrl: photoUrl,
     );
     _emit();
+  }
+
+  @override
+  Future<String> uploadAvatar(XFile file) async {
+    throw const AuthFailure(
+      'Demo mode mein photo upload nahi hota — asal app mein photo '
+      'backend par save hogi.',
+    );
   }
 
   @override
