@@ -38,6 +38,8 @@ class _FakeAuthRepository implements AuthRepository {
     String? photoUrl,
   }) async {}
   @override
+  Future<void> deleteAccount() async {}
+  @override
   Future<void> signOut() async {}
 }
 

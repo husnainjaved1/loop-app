@@ -113,6 +113,13 @@ class DemoAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount() async {
+    // Demo mode: koi backend account nahi, bas local state saaf + sign out.
+    _user = null;
+    _emit();
+  }
+
+  @override
   Future<void> signOut() async {
     _user = null;
     _emit();

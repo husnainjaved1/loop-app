@@ -201,6 +201,39 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) throw const AuthFailure('Pehle login karo.');
+    // Pehle apni storage files saaf karo (videos + avatar), kyun ke
+    // SQL se storage.objects delete karna asal file nahi urata.
+    try {
+      final files = await _client.storage
+          .from('loop-videos')
+          .list(path: user.id);
+      if (files.isNotEmpty) {
+        await _client.storage.from('loop-videos').remove([
+          for (final f in files) '${user.id}/${f.name}',
+        ]);
+      }
+    } catch (_) {
+      // File cleanup fail ho to bhi account delete aage barhao.
+    }
+    try {
+      await _client.rpc('delete_own_account');
+    } on PostgrestException catch (e) {
+      throw AuthFailure(
+        'Account delete nahi hua. Backend par delete_own_account '
+        'function deploy hai ya nahi, check karo. (${e.code ?? ''})',
+      );
+    }
+    // Auth user gaya, session bhi saaf karo (fail ho to ignore).
+    try {
+      await _auth.signOut();
+    } catch (_) {}
+    await _refresh();
+  }
+
+  @override
   Future<void> signOut() async {
     await _auth.signOut();
     await _refresh();

@@ -38,6 +38,9 @@ abstract class AuthRepository {
     String? photoUrl,
   });
 
+  /// Hamesha ke liye account + saara data delete karo, phir sign out.
+  Future<void> deleteAccount();
+
   Future<void> signOut();
 }
 
