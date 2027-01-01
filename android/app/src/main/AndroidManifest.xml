@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Backend (Supabase/LiveKit) ke liye internet lazmi hai -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- LIVE streaming (Week 5, LiveKit): camera + mic -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
