@@ -154,24 +154,13 @@ class VideoTile extends ConsumerWidget {
         fit: StackFit.expand,
         children: [
           if (post.thumbnailUrl != null && post.thumbnailUrl!.isNotEmpty)
-            Image.network(post.thumbnailUrl!, fit: BoxFit.cover)
+            Image.network(
+              post.thumbnailUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const _ThumbPlaceholder(),
+            )
           else
-            Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF241447), Color(0xFF16161A)],
-                ),
-              ),
-              child: const Center(
-                child: Icon(
-                  Icons.play_circle_outline,
-                  color: Colors.white38,
-                  size: 34,
-                ),
-              ),
-            ),
+            const _ThumbPlaceholder(),
           if (canDelete)
             Positioned(
               top: 0,
@@ -219,6 +208,26 @@ class VideoTile extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ThumbPlaceholder extends StatelessWidget {
+  const _ThumbPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF241447), Color(0xFF16161A)],
+        ),
+      ),
+      child: const Center(
+        child: Icon(Icons.play_circle_outline, color: Colors.white38, size: 34),
       ),
     );
   }
