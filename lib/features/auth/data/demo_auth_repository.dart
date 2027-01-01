@@ -59,6 +59,17 @@ class DemoAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> sendPasswordReset(String email) async {
+    if (!email.contains('@')) {
+      throw const AuthFailure('Sahi email likho (demo mode).');
+    }
+    throw const AuthFailure(
+      'Demo mode mein reset email nahi jata — asal app mein email par '
+      'password reset link aayega.',
+    );
+  }
+
+  @override
   Future<void> signInWithGoogle() async {
     // Disabled until a Google OAuth client exists (owner's Google account
     // is GCP-restricted). Same message as the Supabase implementation.

@@ -16,6 +16,10 @@ abstract class AuthRepository {
   Future<void> signInWithEmail(String email, String password);
   Future<void> signUpWithEmail(String email, String password);
 
+  /// Sends a password-reset email. Demo mode throws [AuthFailure] with a
+  /// clear message (no email is sent without a backend).
+  Future<void> sendPasswordReset(String email);
+
   /// Google sign-in is disabled for now: the owner's Google account is
   /// GCP-restricted, so no Google OAuth client can be created yet.
   /// Implementations throw [AuthFailure] with a "jald aa raha hai" message.

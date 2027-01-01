@@ -129,6 +129,15 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _auth.resetPasswordForEmail(email.trim());
+    } on AuthException catch (e) {
+      throw AuthFailure(_friendly(e));
+    }
+  }
+
+  @override
   Future<void> signInWithGoogle() async {
     throw const AuthFailure(
       'Google login jald aa raha hai. Abhi email se login karo.',
