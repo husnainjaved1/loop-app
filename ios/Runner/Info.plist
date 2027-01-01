@@ -43,12 +43,6 @@
 					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
 					<key>UISceneStoryboardFile</key>
 					<string>Main</string>
-					<key>NSCameraUsageDescription</key>
-	<string>Loop LIVE ke liye camera chahiye taake tum live aa sako.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Loop ko tumhari gallery se video aur profile photo chunne ke liye photo library access chahiye.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Loop LIVE ke liye microphone chahiye taake tumhari awaz jaye.</string>
 </dict>
 			</array>
 		</dict>
@@ -72,5 +66,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Loop LIVE ke liye camera chahiye taake tum live aa sako.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Loop ko tumhari gallery se video aur profile photo chunne ke liye photo library access chahiye.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Loop LIVE ke liye microphone chahiye taake tumhari awaz jaye.</string>
 </dict>
 </plist>
