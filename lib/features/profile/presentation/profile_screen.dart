@@ -104,7 +104,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 24),
                   const Divider(height: 1, color: Colors.white12),
-                  VideoGrid(userId: user.uid),
+                  VideoGrid(userId: user.uid, isOwnProfile: true),
                   const SizedBox(height: 24),
                 ],
               ),

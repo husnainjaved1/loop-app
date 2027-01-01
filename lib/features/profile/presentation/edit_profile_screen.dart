@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/demo_banner.dart';
@@ -25,6 +26,34 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _displayName.dispose();
     _bio.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 512,
+      maxHeight: 512,
+      imageQuality: 80,
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(authRepositoryProvider).uploadAvatar(picked);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile photo lag gayi.')),
+        );
+      }
+    } on AuthFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Photo upload nahi ho saka.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _save() async {
@@ -74,21 +103,49 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Center(
-                    child: CircleAvatar(
-                      radius: 44,
-                      backgroundColor: const Color(0xFF232329),
-                      child: const Icon(
-                        Icons.person,
-                        size: 48,
-                        color: Colors.white54,
+                    child: GestureDetector(
+                      onTap: _busy ? null : _pickPhoto,
+                      child: Stack(
+                        children: [
+                          CircleAvatar(
+                            radius: 44,
+                            backgroundColor: const Color(0xFF232329),
+                            backgroundImage:
+                                user?.photoUrl != null &&
+                                    user!.photoUrl!.isNotEmpty
+                                ? NetworkImage(user.photoUrl!)
+                                : null,
+                            child:
+                                user?.photoUrl == null ||
+                                    user!.photoUrl!.isEmpty
+                                ? const Icon(
+                                    Icons.person,
+                                    size: 48,
+                                    color: Colors.white54,
+                                  )
+                                : null,
+                          ),
+                          const Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: CircleAvatar(
+                              radius: 14,
+                              backgroundColor: Color(0xFF7C4DFF),
+                              child: Icon(
+                                Icons.camera_alt,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Photo upload Week 2 mein (Cloudflare R2 se)',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white38, fontSize: 12),
+                  TextButton(
+                    onPressed: _busy ? null : _pickPhoto,
+                    child: const Text('Photo badlo'),
                   ),
                   const SizedBox(height: 24),
                   const Text(

@@ -1,3 +1,5 @@
+import 'package:image_picker/image_picker.dart';
+
 import '../domain/app_user.dart';
 
 /// Auth + own-profile operations. Two implementations:
@@ -16,6 +18,10 @@ abstract class AuthRepository {
   Future<void> signInWithEmail(String email, String password);
   Future<void> signUpWithEmail(String email, String password);
 
+  /// Sends a password-reset email. Demo mode throws [AuthFailure] with a
+  /// clear message (no email is sent without a backend).
+  Future<void> sendPasswordReset(String email);
+
   /// Google sign-in is disabled for now: the owner's Google account is
   /// GCP-restricted, so no Google OAuth client can be created yet.
   /// Implementations throw [AuthFailure] with a "jald aa raha hai" message.
@@ -33,6 +39,12 @@ abstract class AuthRepository {
     String? bio,
     String? photoUrl,
   });
+
+  /// Profile photo upload karke photo_url set karo, naya URL wapas do.
+  Future<String> uploadAvatar(XFile file);
+
+  /// Hamesha ke liye account + saara data delete karo, phir sign out.
+  Future<void> deleteAccount();
 
   Future<void> signOut();
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config.dart';
 import '../../../core/widgets/demo_banner.dart';
+import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/auth_providers.dart';
 import '../../social/presentation/safety_actions.dart';
 import '../../social/presentation/social_providers.dart';
@@ -105,12 +106,81 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   onTap: () => ref.read(authRepositoryProvider).signOut(),
                 ),
+                const Divider(height: 1, color: Colors.white12),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  child: Text(
+                    'Danger zone',
+                    style: TextStyle(
+                      color: Colors.redAccent,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_forever_outlined,
+                    color: Colors.redAccent,
+                  ),
+                  title: const Text(
+                    'Account delete karo',
+                    style: TextStyle(color: Colors.redAccent),
+                  ),
+                  subtitle: const Text(
+                    'Account, videos aur saara data hamesha ke liye '
+                    'delete ho jayega',
+                    style: TextStyle(color: Colors.white60),
+                  ),
+                  onTap: () => _confirmDeleteAccount(context, ref),
+                ),
+                const SizedBox(height: 24),
               ],
             ),
           ),
         ],
       ),
     );
+  }
+}
+
+Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Account delete karo?'),
+      content: const Text(
+        'Tumhara account, saari videos, comments, chats aur data '
+        'hamesha ke liye delete ho jayega. Ye wapas nahi aayega. '
+        'Pakka delete karna hai?',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Haan, delete karo'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  try {
+    await ref.read(authRepositoryProvider).deleteAccount();
+    // Routing auth state dekh kar login par le jayegi.
+  } on AuthFailure catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Account delete nahi hua.')));
+    }
   }
 }
 

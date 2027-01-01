@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/app_user.dart';
@@ -129,6 +130,15 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _auth.resetPasswordForEmail(email.trim());
+    } on AuthException catch (e) {
+      throw AuthFailure(_friendly(e));
+    }
+  }
+
+  @override
   Future<void> signInWithGoogle() async {
     throw const AuthFailure(
       'Google login jald aa raha hai. Abhi email se login karo.',
@@ -188,6 +198,76 @@ class SupabaseAuthRepository implements AuthRepository {
       'bio': ?bio,
       'photo_url': ?photoUrl,
     });
+    await _refresh();
+  }
+
+  @override
+  Future<String> uploadAvatar(XFile file) async {
+    final user = _auth.currentUser;
+    if (user == null) throw const AuthFailure('Pehle login karo.');
+    final name = file.name.toLowerCase();
+    final ext = name.endsWith('.png')
+        ? 'png'
+        : name.endsWith('.webp')
+        ? 'webp'
+        : 'jpg';
+    final contentType = switch (ext) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      _ => 'image/jpeg',
+    };
+    final bytes = await file.readAsBytes();
+    if (bytes.length > 5 * 1024 * 1024) {
+      throw const AuthFailure('Photo 5MB se bari hai, chhoti photo chuno.');
+    }
+    final path =
+        '${user.id}/avatar-${DateTime.now().millisecondsSinceEpoch}.$ext';
+    try {
+      await _client.storage
+          .from('loop-videos')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(contentType: contentType),
+          );
+    } on StorageException catch (e) {
+      throw AuthFailure('Photo upload fail ho gaya: ${e.message}');
+    }
+    final url = _client.storage.from('loop-videos').getPublicUrl(path);
+    await updateProfile(photoUrl: url);
+    return url;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) throw const AuthFailure('Pehle login karo.');
+    // Pehle apni storage files saaf karo (videos + avatar), kyun ke
+    // SQL se storage.objects delete karna asal file nahi urata.
+    try {
+      final files = await _client.storage
+          .from('loop-videos')
+          .list(path: user.id);
+      if (files.isNotEmpty) {
+        await _client.storage.from('loop-videos').remove([
+          for (final f in files) '${user.id}/${f.name}',
+        ]);
+      }
+    } catch (_) {
+      // File cleanup fail ho to bhi account delete aage barhao.
+    }
+    try {
+      await _client.rpc('delete_own_account');
+    } on PostgrestException catch (e) {
+      throw AuthFailure(
+        'Account delete nahi hua. Backend par delete_own_account '
+        'function deploy hai ya nahi, check karo. (${e.code ?? ''})',
+      );
+    }
+    // Auth user gaya, session bhi saaf karo (fail ho to ignore).
+    try {
+      await _auth.signOut();
+    } catch (_) {}
     await _refresh();
   }
 

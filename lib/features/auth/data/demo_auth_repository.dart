@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:image_picker/image_picker.dart';
+
 import '../domain/app_user.dart';
 import 'auth_repository.dart';
 
@@ -59,6 +61,17 @@ class DemoAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> sendPasswordReset(String email) async {
+    if (!email.contains('@')) {
+      throw const AuthFailure('Sahi email likho (demo mode).');
+    }
+    throw const AuthFailure(
+      'Demo mode mein reset email nahi jata — asal app mein email par '
+      'password reset link aayega.',
+    );
+  }
+
+  @override
   Future<void> signInWithGoogle() async {
     // Disabled until a Google OAuth client exists (owner's Google account
     // is GCP-restricted). Same message as the Supabase implementation.
@@ -98,6 +111,21 @@ class DemoAuthRepository implements AuthRepository {
       bio: bio,
       photoUrl: photoUrl,
     );
+    _emit();
+  }
+
+  @override
+  Future<String> uploadAvatar(XFile file) async {
+    throw const AuthFailure(
+      'Demo mode mein photo upload nahi hota — asal app mein photo '
+      'backend par save hogi.',
+    );
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    // Demo mode: koi backend account nahi, bas local state saaf + sign out.
+    _user = null;
     _emit();
   }
 

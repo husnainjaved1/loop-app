@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
 
 import '../../../core/config/app_config.dart';
 import '../domain/video_post.dart';
@@ -115,6 +116,47 @@ class SupabaseVideoRepository implements VideoRepository {
   }
 
   @override
+  Future<void> deleteVideo(VideoPost post) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const VideoFailure('Pehle login karo.');
+    if (post.ownerId != user.id) {
+      throw const VideoFailure('Sirf apni video delete kar sakte ho.');
+    }
+    // Pehle row delete karo (RLS owner check karegi); row na mile to
+    // samjho video pehle hi gayi / apni nahi thi.
+    final deleted = await _client
+        .from('videos')
+        .delete()
+        .eq('id', post.id)
+        .eq('owner_id', user.id)
+        .select('id');
+    if (deleted.isEmpty) {
+      throw const VideoFailure('Video delete nahi hui, dobara try karo.');
+    }
+    // Phir storage files saaf karo (best-effort: fail ho to row to gayi,
+    // file orphan reh sakti hai lekin feed mein nahi dikhegi).
+    final paths = <String>[
+      ?_storagePathOf(post.videoUrl),
+      ?_storagePathOf(post.thumbnailUrl),
+    ];
+    if (paths.isNotEmpty) {
+      try {
+        await _client.storage.from(bucket).remove(paths);
+      } catch (_) {}
+    }
+  }
+
+  /// Public URL se bucket ke andar ka path nikaalo, warna null.
+  String? _storagePathOf(String? url) {
+    if (url == null || url.isEmpty) return null;
+    const marker = '/object/public/$bucket/';
+    final i = url.indexOf(marker);
+    if (i < 0) return null;
+    final path = Uri.decodeComponent(url.substring(i + marker.length));
+    return path.isEmpty ? null : path;
+  }
+
+  @override
   Future<int> todayUploadCount(String userId) async {
     final now = DateTime.now();
     final startOfDayUtc = DateTime(
@@ -166,12 +208,16 @@ class SupabaseVideoRepository implements VideoRepository {
     );
 
     final publicUrl = _client.storage.from(bucket).getPublicUrl(path);
+    // Thumbnail best-effort hai: ban jaye to grid mein asal frame dikhega,
+    // na bane to gradient placeholder chalega — upload rukna nahi chahiye.
+    final thumbnailUrl = await _uploadThumbnail(userId, file);
     try {
       final row = await _client
           .from('videos')
           .insert({
             'owner_id': userId,
             'video_url': publicUrl,
+            'thumbnail_url': thumbnailUrl,
             'caption': caption.trim(),
             'duration_sec': durationSec,
             'status': 'active',
@@ -181,8 +227,37 @@ class SupabaseVideoRepository implements VideoRepository {
       return VideoPost.fromRow(row);
     } catch (e) {
       // Row na bane to orphan file saaf kar do (free storage bachao).
-      await _client.storage.from(bucket).remove([path]);
+      await _client.storage.from(bucket).remove([
+        path,
+        ?_storagePathOf(thumbnailUrl),
+      ]);
       throw VideoFailure('Video save nahi hui, dobara try karo. ($e)');
+    }
+  }
+
+  /// Video ka pehla frame thumbnail bana kar upload karo; koi bhi
+  /// masla ho to null (placeholder chalega).
+  Future<String?> _uploadThumbnail(String userId, XFile file) async {
+    try {
+      final bytes = await VideoThumbnail.thumbnailData(
+        video: file.path,
+        imageFormat: ImageFormat.JPEG,
+        maxWidth: 360,
+        quality: 70,
+      );
+      if (bytes == null || bytes.isEmpty) return null;
+      final thumbPath =
+          '$userId/thumb-${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await _client.storage
+          .from(bucket)
+          .uploadBinary(
+            thumbPath,
+            bytes,
+            fileOptions: const FileOptions(contentType: 'image/jpeg'),
+          );
+      return _client.storage.from(bucket).getPublicUrl(thumbPath);
+    } catch (_) {
+      return null;
     }
   }
 

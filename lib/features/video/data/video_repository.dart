@@ -34,6 +34,10 @@ abstract class VideoRepository {
   /// hai — link copy phir bhi ho jata hai.
   Future<void> incrementShareCount(String videoId);
 
+  /// Apni video delete karo (storage file + row). Sirf owner kar sakta
+  /// hai — RLS doosray user ko rok degi.
+  Future<void> deleteVideo(VideoPost post);
+
   /// Aaj (local date) user ne kitni videos upload ki hain — roz ki
   /// limit check ke liye.
   Future<int> todayUploadCount(String userId);

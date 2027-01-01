@@ -744,3 +744,32 @@ $$;
 revoke all on function public.increment_share_count(uuid) from public;
 grant execute on function public.increment_share_count(uuid)
   to authenticated;
+
+
+-- ----------------------------------------------------------------------------
+-- Delete own account (launch blocker): security-definer RPC sirf
+-- auth.uid() wala user delete karta hai. profiles.id auth.users se
+-- cascade hai, aur videos/comments/likes/follows/chats/messages/
+-- notifications/live_rooms/reports/blocks sab profiles se cascade hain,
+-- is liye ek delete se saara data saaf ho jata hai. Storage files app
+-- pehle khud delete karti hai (SQL se storage.objects delete karna asal
+-- file nahi urata).
+-- ----------------------------------------------------------------------------
+create or replace function public.delete_own_account()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'not authenticated';
+  end if;
+  delete from auth.users where id = v_uid;
+end;
+$$;
+
+revoke all on function public.delete_own_account() from public, anon;
+grant execute on function public.delete_own_account() to authenticated;
