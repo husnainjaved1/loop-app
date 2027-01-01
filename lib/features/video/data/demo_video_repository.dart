@@ -92,6 +92,12 @@ class DemoVideoRepository implements VideoRepository {
   }
 
   @override
+  Future<void> deleteVideo(VideoPost post) async {
+    _posts.removeWhere((p) => p.id == post.id);
+    _liked.remove(post.id);
+  }
+
+  @override
   Future<int> todayUploadCount(String userId) async => 0;
 
   @override
