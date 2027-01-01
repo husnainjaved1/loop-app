@@ -1,20 +1,34 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../domain/video_post.dart';
+import 'share_video.dart';
+import 'video_providers.dart';
 
 /// Ek video full-screen chalane ke liye (profile grid se tap).
-class VideoPlayerScreen extends StatefulWidget {
+class VideoPlayerScreen extends ConsumerStatefulWidget {
   const VideoPlayerScreen({super.key, required this.post});
 
   final VideoPost post;
 
   @override
-  State<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
+  ConsumerState<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
 }
 
-class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
+class _VideoPlayerScreenState extends ConsumerState<VideoPlayerScreen> {
   VideoPlayerController? _controller;
+  late int _sharesCount = widget.post.sharesCount;
+
+  Future<void> _share() async {
+    final shared = await shareVideoPost(context, widget.post);
+    if (!shared || !mounted) return;
+    setState(() => _sharesCount++);
+    ref
+        .read(videoRepositoryProvider)
+        .incrementShareCount(widget.post.id)
+        .catchError((_) {});
+  }
 
   @override
   void initState() {
@@ -53,6 +67,23 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         title: Text('@${post.username ?? 'loop_user'}'),
+        actions: [
+          IconButton(
+            onPressed: _share,
+            icon: const Icon(Icons.share),
+            tooltip: 'Share karo',
+          ),
+          if (_sharesCount > 0)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Text(
+                  '$_sharesCount',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              ),
+            ),
+        ],
       ),
       body: Stack(
         fit: StackFit.expand,

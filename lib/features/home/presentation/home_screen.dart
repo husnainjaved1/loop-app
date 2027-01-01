@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +10,7 @@ import '../../social/presentation/comments_sheet.dart';
 import '../../social/presentation/safety_actions.dart';
 import '../../social/presentation/social_providers.dart';
 import '../../video/domain/video_post.dart';
+import '../../video/presentation/share_video.dart';
 import '../../video/presentation/video_providers.dart';
 
 /// Home / For You feed (Week 2): vertical full-screen PageView,
@@ -337,19 +337,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _share(VideoPost post) async {
-    if (post.isDemo || post.videoUrl.isEmpty) {
-      // Demo mein link nahi banta, lekin share count local badh jata hai.
-      _bumpShareCount(post);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Demo mode mein share link nahi banta.')),
-      );
-      return;
-    }
-    await Clipboard.setData(ClipboardData(text: post.videoUrl));
-    _bumpShareCount(post);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Link copy ho gaya')));
+    // Native share sheet (caption + link), na ho to clipboard fallback.
+    // Share asal mein ho tabhi count badhta hai.
+    final shared = await shareVideoPost(context, post);
+    if (shared && mounted) _bumpShareCount(post);
   }
 
   /// Share count UI mein foran +1, backend RPC best-effort

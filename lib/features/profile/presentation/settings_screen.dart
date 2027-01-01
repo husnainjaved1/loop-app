@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/notifications/push_providers.dart';
 import '../../../core/widgets/demo_banner.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/auth_providers.dart';
@@ -68,6 +69,20 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/profile/blocked'),
+                ),
+                const Divider(height: 1, color: Colors.white12),
+                SwitchListTile(
+                  secondary: const Icon(Icons.notifications_outlined),
+                  title: const Text('Notifications'),
+                  subtitle: const Text(
+                    'Like, comment, follow aur message ki khabar '
+                    'phone par dikhao',
+                    style: TextStyle(color: Colors.white60),
+                  ),
+                  value: ref.watch(notificationsEnabledProvider).value ?? true,
+                  onChanged: (enabled) => ref
+                      .read(notificationsEnabledProvider.notifier)
+                      .setEnabled(enabled),
                 ),
                 const Divider(height: 1, color: Colors.white12),
                 ListTile(

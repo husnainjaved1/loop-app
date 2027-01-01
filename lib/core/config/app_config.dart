@@ -48,4 +48,13 @@ class AppConfig {
   /// plan mein sirf 5,000 participant-minutes/month milte hain, is liye
   /// host ki live 30 minute par auto-end ho jati hai.
   static const Duration maxLiveDuration = Duration(minutes: 30);
+
+  /// Remote push (OneSignal) App ID — --dart-define=ONESIGNAL_APP_ID=...
+  /// Na ho to remote push band hai, sirf local notifications chalte
+  /// hain (app open/background mein realtime se). OneSignal free
+  /// account se App ID mile to SDK lagega, tafseel PUSH_SETUP.md mein.
+  /// App ID public hota hai, REST API key kabhi app mein nahi aati.
+  static const String oneSignalAppId = String.fromEnvironment(
+    'ONESIGNAL_APP_ID',
+  );
 }
